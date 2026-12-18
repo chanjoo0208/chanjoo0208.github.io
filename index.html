@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>항성 질량별 진화 · The Scale of Stars</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--ink:#1f2350;--ink2:#4b5088;--glass:rgba(255,255,255,.58);--line:rgba(255,255,255,.7);--acc:#7b6fe0}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:Pretendard Variable,Pretendard,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#bg{position:fixed;inset:0;z-index:0}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:1}
+.top{position:fixed;z-index:5;top:0;left:0;right:0;padding:calc(16px + env(safe-area-inset-top,0px)) 20px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+.top>*{pointer-events:auto}
+h1{font-size:clamp(18px,2.4vw,26px);font-weight:700;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 18px rgba(40,40,110,.35)}
+h1 small{display:block;font-size:12.5px;font-weight:500;opacity:.85;margin-top:3px;letter-spacing:0}
+.btn{border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:var(--ink);font:600 13.5px inherit;font-family:inherit;padding:10px 16px;border-radius:999px;cursor:pointer;transition:transform .2s,background .2s}
+.btn:hover{background:rgba(255,255,255,.8)}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible,input:focus-visible,.tick:focus-visible,.seg button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(22px) saturate(1.2);-webkit-backdrop-filter:blur(22px) saturate(1.2);box-shadow:0 18px 50px rgba(50,50,120,.18);border-radius:28px}
+.card{position:fixed;z-index:4;right:24px;top:84px;bottom:262px;width:min(430px,38vw);padding:24px 24px 20px;overflow-y:auto;transition:opacity .35s}
+.card.sw{opacity:0}
+.badge{display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(123,111,224,.16);color:#4f44b5;font-size:12.5px;font-weight:600}
+.card h2{font-size:23px;line-height:1.3;margin:12px 0 4px;letter-spacing:-.02em}
+.range{color:var(--ink2);font-size:14px;margin-bottom:12px}
+.card ul{padding-left:18px;margin:0 0 14px;font-size:14px;line-height:1.65;color:#2d3166}
+.card li{margin-bottom:5px}
+.h{font-size:13px;font-weight:700;color:var(--ink2);margin:14px 0 8px}
+.path{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.path span{background:rgba(255,255,255,.75);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:500}
+.path i{font-style:normal;color:var(--ink2);font-size:12px}
+.fate{margin-top:6px;padding:14px 16px;border-radius:20px;background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(255,226,214,.6))}
+.fate b{display:block;font-size:17px;margin-bottom:4px}
+.fate p{font-size:13px;line-height:1.55;color:#3b3f78}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:92px;border:1px solid transparent;background:rgba(255,255,255,.6);border-radius:16px;padding:9px 8px;font:inherit;font-size:12px;color:var(--ink);cursor:pointer;text-align:center;transition:.2s}
+.seg button b{display:block;font-size:12.5px;margin-bottom:2px}
+.seg button span{color:var(--ink2);font-size:11.5px;line-height:1.35;display:block}
+.seg button.on{background:#fff;border-color:var(--acc);box-shadow:0 6px 18px rgba(123,111,224,.25)}
+.fbtn{margin-top:12px;width:100%}
+.dock{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));width:min(1000px,calc(100% - 32px));padding:16px 26px 14px}
+.read{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.read b{font-size:30px;font-weight:700;letter-spacing:-.03em}
+.read b small{font-size:15px;font-weight:600;color:var(--ink2);margin-left:4px}
+.read span{font-size:12.5px;color:var(--ink2)}
+.sl{position:relative;padding-bottom:36px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:10px;border-radius:999px;background:linear-gradient(90deg,#ffb59a,#ffe3a0,#fff6e0,#cfe0ff,#9fb8ff);outline-offset:6px;cursor:pointer;display:block}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:4px solid var(--acc);box-shadow:0 4px 14px rgba(70,60,160,.35)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid var(--acc)}
+.tick{position:absolute;top:20px;transform:translateX(-50%);background:none;border:0;font:inherit;font-size:11px;color:var(--ink2);cursor:pointer;padding:2px 3px;border-radius:8px;text-align:center;white-space:nowrap}
+.tick::before{content:"";display:block;width:2px;height:7px;background:currentColor;opacity:.5;margin:0 auto 1px;border-radius:2px}
+.tick.lo{top:32px}.tick.lo::before{height:15px;margin-bottom:-3px;position:relative;top:-12px;margin-bottom:-12px}
+.tick.on{color:#4f44b5;font-weight:700}
+.tick:hover{background:rgba(255,255,255,.7)}
+.tl{display:flex;align-items:center;gap:14px;margin:2px 0 8px}
+.tl .btn{white-space:nowrap;background:linear-gradient(135deg,#fff,#ffe6da);box-shadow:0 6px 18px rgba(255,160,140,.25)}
+.bar{position:relative;flex:1;height:12px;border-radius:99px;background:rgba(255,255,255,.65)}
+.bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:99px;background:linear-gradient(90deg,#ffb59a,#c9a8ff,#9fb8ff)}
+#marks span{position:absolute;top:-3px;width:2px;height:18px;background:rgba(75,80,136,.35);border-radius:2px}
+.cap{min-height:42px;margin-bottom:6px;font-size:13px;line-height:1.5;color:#2d3166}
+.cap b{margin-right:8px;font-size:14px}.cap span{color:var(--ink2)}
+.btns{display:flex;gap:8px;align-items:center}
+.grain{position:fixed;inset:-90px;z-index:6;pointer-events:none;opacity:.3;mix-blend-mode:overlay;animation:gr .8s steps(1) infinite}
+@keyframes gr{0%{transform:translate(0,0)}20%{transform:translate(-37px,21px)}40%{transform:translate(29px,-44px)}60%{transform:translate(-18px,-30px)}80%{transform:translate(41px,35px)}}
+.vig{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(120% 100% at 50% 42%,transparent 55%,rgba(70,45,95,.2))}
+.xpill{position:fixed;z-index:5;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);font-size:12.5px;padding:8px 14px;max-width:calc(100% - 24px);white-space:nowrap;transition:opacity .3s}
+.xpill.gone{opacity:0;pointer-events:none}
+.poem{margin:2px 0 14px;padding:11px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(228,218,255,.55));font-size:14px;line-height:1.6;color:#4f44b5;font-weight:500;letter-spacing:-.01em}
+.pop{position:fixed;z-index:8;top:calc(64px + env(safe-area-inset-top,0px));right:20px;width:min(360px,calc(100% - 40px));padding:20px;display:none}
+.pop.open{display:block}
+.pop h3{font-size:16px;margin-bottom:4px}
+.pop>p{font-size:12.5px;color:var(--ink2);margin-bottom:14px}
+.fr{margin-bottom:11px;opacity:.45;transition:opacity .3s}
+.fr.ok{opacity:1}
+.fr div{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;font-weight:500}
+.fr i{display:block;height:10px;border-radius:99px;background:linear-gradient(90deg,#ffc9a8,#ff9fb8,#8f86e8)}
+@media (max-width:900px){
+ .card{left:16px;right:16px;width:auto;top:auto;bottom:268px;height:25vh;padding:16px}
+ .tl{gap:10px}.tl .btn{padding:9px 12px;font-size:12.5px}.cap{font-size:12px}
+ .card h2{font-size:19px}
+ .read b{font-size:24px}
+ .dock{padding:12px 20px 10px}
+ .tick{font-size:10px}
+}
+@media (max-width:560px){h1 small{display:none}.btn{padding:9px 13px;font-size:12.5px}}
+@media (max-width:560px){h1{font-size:17px}.btns{gap:6px}.btns .btn{padding:8px 11px;font-size:12px}.xpill{font-size:12px;padding:7px 12px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.grain{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<canvas id="cv" aria-label="선택한 질량의 항성 시각화"></canvas>
+<div class="vig" aria-hidden="true"></div>
+<div class="grain" id="grain" aria-hidden="true"></div>
+<button class="btn xpill" id="xbtn" aria-pressed="false"></button>
+
+<div class="top">
+  <h1>항성 질량별 진화<small>휠을 굴리거나 아래 슬라이더를 움직여 보세요</small></h1>
+  <div class="btns"><button class="btn" id="sndBtn" aria-pressed="false">♪ 사운드 켜기</button><button class="btn" id="fbtnOpen" aria-expanded="false" aria-controls="pop">핵융합 임계 온도</button></div>
+</div>
+
+<aside class="pop glass" id="pop" aria-label="원소별 핵융합 개시 온도">
+  <h3>핵융합 개시 온도</h3>
+  <p>밝게 표시된 반응까지 지금 선택한 별이 도달할 수 있어요.</p>
+  <div id="fusion"></div>
+</aside>
+
+<section class="card glass" id="card" aria-live="polite"></section>
+
+<div class="dock glass">
+  <div class="read"><b><span id="mass">1.00</span><small>M☉</small></b><span id="stageName"></span></div>
+  <div class="tl"><button class="btn" id="lifeBtn">앞으로의 생애 진행하기</button><div class="bar"><i id="fill"></i><div id="marks"></div></div></div>
+  <div class="cap" aria-live="polite"><b id="capN"></b><span id="capD"></span></div>
+  <div class="sl">
+    <input type="range" id="range" min="0" max="1000" step="1" value="0" aria-label="항성 질량 (로그 스케일)">
+    <div id="ticks"></div>
+  </div>
+</div>
+
+<script>
+/* ===================== 데이터 (여기서 텍스트/수치를 수정하세요) ===================== */
+// 원소별 핵융합 개시 온도 (K)
+const FUSION = [
+  {name:'수소 → 헬륨', T:1e7, label:'1천만 K'},
+  {name:'헬륨 → 탄소', T:1e8, label:'1억 K'},
+  {name:'탄소 → 네온·나트륨·마그네슘', T:8e8, label:'8억 K'},
+  {name:'네온 → 산소·마그네슘', T:1.5e9, label:'15억 K'},
+  {name:'산소 → 규소·황·인', T:2e9, label:'20억 K'},
+  {name:'규소 → 철·니켈', T:3e9, label:'30억 K'}
+];
+// 중원소 함량 선택지
+const METALS = [
+  {key:'low',  name:'낮음',    desc:'태양의 약 0.001% 이하'},
+  {key:'solar',name:'태양 수준',desc:'태양과 비슷'},
+  {key:'high', name:'높음',    desc:'태양의 1.5배 이상'}
+];
+// fate 밴드: [상한 질량(M☉), 애니메이션 유형, 설명]  유형: wd0(조용한 백색왜성) wd(행성상성운+백색왜성) ns bh none
+// maxFusion: FUSION 배열에서 도달 가능한 마지막 인덱스
+// 별 내부 구조: layers = [반지름 비율, 라벨, 색]
+const ONION=[[1,'H 수소',[255,216,206]],[.88,'He 헬륨',[255,232,190]],[.77,'C 탄소',[238,236,190]],[.67,'N 질소',[214,238,200]],[.57,'O 산소',[200,238,226]],[.47,'Ne 네온',[196,228,244]],[.37,'Mg 마그네슘',[200,216,250]],[.27,'Si 규소',[214,206,250]],[.15,'Ni-56 / Fe-56 핵',[236,232,255]]];
+const STAR_STAGES = [
+ {min:0.075,max:0.25,name:'초저질량 적색왜성',tag:'구간 1',maxFusion:0,
+  poetic:"지금 태어났어도 우주가 수백 번 죽을 때까지 죽지 않는 별",
+  interior:{type:'conv',label:'전체가 끓는 대류'},
+  traits:['경수소 핵융합이 가능한 최소 질량은 0.075 M☉예요. 이보다 가벼우면 갈색왜성(준항성천체)이에요.',
+   '우리 은하 항성의 90% 이상, 태양 주변의 80% 이상을 차지해요. 프록시마 센타우리의 밝기는 태양의 0.17%예요.',
+   '내부 대류로 수소 거의 전부를 연료로 써서 수명이 800억 년~17조 5천억 년이에요. 우주 나이(138억 년)보다 훨씬 길어요.'],
+  path:['적색왜성','청색왜성','헬륨 백색왜성'],
+  fate:{all:[[Infinity,'wd0','헬륨 백색왜성']]},
+  note:'저밀도 외피가 없어 행성상성운은 만들지 못해요. 중력이 약해 태양급 백색왜성보다 크고, 크기는 해왕성보다 약간 작아요.'},
+ {min:0.25,max:0.5,name:'저질량 적색왜성·거성',tag:'구간 2',maxFusion:0,
+  poetic:"작은 불씨가 천천히 부풀어, 조용히 숨을 고르는 별",
+  interior:{type:'conv',label:'대류 소용돌이'},
+  traits:['적색거성이 되어 태양 지름의 5~10배까지 부풀지만 2 AU까지는 커지지 못해요.',
+   '헬륨 핵융합 온도에 못 미쳐 수평가지 단계를 건너뛰어요.'],
+  path:['적색거성','외피 방출','행성상성운','헬륨 백색왜성'],
+  fate:{all:[[Infinity,'wd','헬륨 백색왜성']]},
+  note:'지구 지름의 2배 안팎의 백색왜성이 남아요.'},
+ {min:0.5,max:2.25,name:'태양급 항성',tag:'구간 3',maxFusion:1,
+  poetic:"우리의 낮, 그리고 아주 먼 훗날의 노을",
+  interior:{type:'layers',layers:[[1,'수소층 (H)',[255,214,170]],[.42,'헬륨 핵 (He)',[255,236,190]],[.16,'탄소 핵 (먼 훗날)',[255,250,235]]]},
+  traits:['수평가지에서 헬륨이 탄소로 융합되지만, 탄소 핵융합에 필요한 온도와 압력에는 못 미쳐요.',
+   '외피를 벗고 남은 질량이 0.52 M☉ 이상이고 초기 질량이 0.8 M☉ 이상이면 행성상성운이 생겨요.'],
+  path:['주계열성','적색거성가지','수평가지','상수평가지','점근거성가지(AGB)','행성상성운','탄소-산소 백색왜성','흑색왜성'],
+  fate:{all:[[Infinity,'wd','탄소-산소 백색왜성']]},
+  note:'AGB 단계에서 헬륨 껍질 섬광이 일어나요. 백색왜성은 오랜 냉각 끝에 흑색왜성이 돼요.'},
+ {min:2.25,max:7.5,name:'중간 질량 항성',tag:'구간 4',maxFusion:1,
+  poetic:"푸른 고리를 그리며 되돌아오는, 느린 춤의 별",
+  interior:{type:'layers',layers:[[1,'수소층 (H)',[255,226,206]],[.46,'헬륨 핵 (He)',[255,240,205]],[.2,'탄소·산소 핵 (C·O)',[255,252,240]]]},
+  traits:['적색거성가지 끝에 닿기 전에 헬륨 핵융합이 시작돼요.',
+   '그 뒤 H-R도에서 청색고리(Blue Loop)를 그리며 이동해요.'],
+  path:['적색거성가지','청색고리','수평가지','점근거성가지(AGB)','행성상성운','백색왜성'],
+  fate:{all:[[Infinity,'wd','백색왜성']]},note:''},
+ {min:7.5,max:9.25,name:'경계 질량 항성',tag:'구간 5',maxFusion:3,
+  poetic:"초신성의 문턱에서 한 번 망설이는 별",
+  interior:{type:'layers',layers:[[1,'수소층 (H)',[255,222,206]],[.5,'헬륨층 (He)',[255,238,200]],[.3,'탄소층 (C)',[236,238,205]],[.15,'산소·네온·마그네슘 핵',[236,240,255]]]},
+  traits:['열맥동 점근거성가지 막바지의 초점근거성가지(Super-AGB) 단계에서 탄소·네온 핵융합이 애매하게 일어날 수 있어요.',
+   '약 8~12 M☉ 범위를 걸쳐 있는 경계 영역이에요.'],
+  path:['초점근거성가지','탄소·네온 핵융합(부분)','백색왜성 또는 초신성'],
+  fate:{all:[[Infinity,'wd','산소-네온-마그네슘 백색왜성']]},
+  note:'대부분 ONeMg 백색왜성이 되지만 일부는 전자 포획 초신성으로 끝나요.'},
+ {min:9.25,max:40,name:'대질량성 · 초거성',tag:'구간 6',maxFusion:5,
+  poetic:"네 몸속 철분과 칼슘의 고향",
+  interior:{type:'layers',layers:ONION},
+  traits:['적색초거성에서 시작해요. 강한 항성풍으로 외피를 잃으면 청색초거성, 밝은 청색 변광성, 볼프-레이에별이 될 수 있어요.',
+   '중심은 H, He, C, N, O, Ne, Mg, Si가 겹겹이 쌓인 양파 껍질 구조이고, 가장 안쪽에 Ni-56/Fe-56 핵이 생겨요.',
+   '규소 융합은 에너지를 만들지 못하고 광붕괴가 일어나요. 철핵이 찬드라세카르 한계를 넘으면 전자 포획과 내파로 2형 초신성이 터져요.'],
+  path:['초거성','양파 껍질 구조','철 핵 붕괴','2형 초신성'],
+  fate:{low:[[25,'ns','중성자별'],[Infinity,'bh','블랙홀 + 감마선 폭발']],
+        solar:[[38,'ns','중성자별'],[Infinity,'bh','블랙홀']],
+        high:[[Infinity,'ns','중성자별']]},
+  note:'Ni-56은 6일 반감기로 Co-56, 다시 77일 반감기로 Fe-56이 돼요. 초신성에서는 약한 r-과정으로 철보다 무거운 원소도 만들어져요. 낮음: 8.9~25 M☉ 중성자별, 25~40 M☉는 낙하 물질이 TOV 한계를 넘겨 블랙홀이 돼요. 태양 수준: 12~38 M☉ 중성자별, 38 M☉ 초과 블랙홀. 높음: 12.5~42 M☉ 중성자별.'},
+ {min:40,max:90,name:'초대질량 초거성 · 극대거성',tag:'구간 7',maxFusion:5,
+  poetic:"스스로를 벗겨 내며 우주에 숨을 불어넣는 거인",
+  interior:{type:'layers',layers:ONION},
+  traits:['중원소 함량에 따라 운명이 크게 갈려요.',
+   '중원소가 태양의 70% 초과면 복사층 상부에서 CNO 순환이 활발해져 팽창하고 질량을 강하게 잃어요.'],
+  path:['극대거성','강한 질량 방출','초신성'],
+  fate:{low:[[Infinity,'bh','블랙홀 (즉시 붕괴)']],
+        solar:[[Infinity,'ns','중성자별 (질량 손실 후)']],
+        high:[[Infinity,'ns','중성자별·마그네타']]},
+  note:'태양의 70% 이하: 초신성 때 즉시 블랙홀로 붕괴해요. 70% 초과: 질량 손실 후 중성자별이 남아요. 태양의 4배 이상이면 200 M☉ 이상도 블랙홀이 되지 못하고 마그네타 등 중성자별이 돼요.'},
+ {min:90,max:130,name:'맥동 쌍불안정형 구간',tag:'구간 8',maxFusion:5,
+  poetic:"한 번 크게 숨을 내쉬고, 다시 고요해지는 별",
+  interior:{type:'layers',layers:ONION},
+  traits:['산소 핵이 폭발적으로 핵융합(Mg, S, Si)을 일으켜 쌍불안정 초신성이 발생해요.',
+   '별이 완전히 파괴되지는 않고 상당한 질량을 방출해요.'],
+  path:['산소 핵 폭발 융합','맥동 쌍불안정 초신성','블랙홀'],
+  fate:{all:[[Infinity,'bh','블랙홀 (약 4 M☉급)']]},
+  note:'태양 중원소 2.4배 이하라면 블랙홀이 남아요. 질량 손실이 커서 60 M☉ 별과 비슷한 약 4 M☉급이에요.'},
+ {min:130,max:260,name:'쌍불안정형 초신성 구간',tag:'구간 9',maxFusion:5,
+  poetic:"한 번의 빛으로 자신을 모두 흩뿌리는 별",
+  interior:{type:'layers',layers:ONION},
+  traits:['산소 중심핵이 열폭주하고 감마선 쌍생성·쌍소멸로 복사압이 무너져요.',
+   '그 결과 쌍불안정형 초신성이 일어나요.'],
+  path:['산소핵 열폭주','쌍생성 불안정','쌍불안정형 초신성'],
+  fate:{low:[[Infinity,'none','잔해 없음 (성운으로 흩어짐)']],
+        solar:[[Infinity,'bh','블랙홀']],
+        high:[[Infinity,'ns','중성자별 (중원소 매우 풍부할 때)']]},
+  note:'태양의 8만 7천분의 1 이하의 저중원소에서는 잔해 없이 흩어져요. 8만 7천분의 1~32만분의 1 구간은 최대 1,000 M☉까지도 무잔해예요. 그보다 중원소가 많으면 2형 초신성을 거쳐 블랙홀이 남아요.'},
+ {min:260,max:Infinity,name:'초대질량 항성 · 종족 III',tag:'구간 10',maxFusion:5,
+  poetic:"우주의 첫 새벽, 금과 철의 씨앗을 뿌린 별",
+  interior:{type:'layers',layers:ONION},
+  traits:['빅뱅 직후(134억~100억 년 전) 리튬보다 무거운 원소가 거의 없던 초기 우주에서 태어났어요.',
+   '수명은 수천~수만 년으로 극히 짧아요.',
+   '금, 백금, 규소, 칼슘, 황, 철 같은 무거운 원소를 우주에 퍼뜨려 다음 세대 별이 태어날 바탕을 만들었어요.'],
+  path:['종족 III 별','짧은 일생','블랙홀'],
+  fate:{all:[[Infinity,'bh','블랙홀']]},
+  note:'보통 블랙홀이 남아요. 중원소 함량이 8만 7천분의 1~32만분의 1이면 무잔해 폭발이에요.'}
+];
+/* ================================================================================ */
+
+const $=id=>document.getElementById(id);
+const LMIN=Math.log10(0.075), LMAX=Math.log10(400);
+const massAt=t=>Math.pow(10,LMIN+t*(LMAX-LMIN));
+const tAt=m=>(Math.log10(m)-LMIN)/(LMAX-LMIN);
+const stageOf=m=>{const i=STAR_STAGES.findIndex(s=>m<s.max);return i<0?STAR_STAGES.length-1:i};
+const lerp=(a,b,k)=>a+(b-a)*k, sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+const mix=(a,b,k)=>a.map((v,i)=>lerp(v,b[i],k));
+const rgb=(c,a=1)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+
+const COLORS=[[0.075,[255,120,92]],[0.25,[255,148,98]],[0.5,[255,178,112]],[1,[255,226,150]],[2.25,[255,246,224]],[7.5,[226,236,255]],[40,[186,211,255]],[400,[160,190,255]]];
+function starColor(m){for(let i=1;i<COLORS.length;i++){if(m<=COLORS[i][0]){const [a,ca]=COLORS[i-1],[b,cb]=COLORS[i];return mix(ca,cb,(Math.log(m)-Math.log(a))/(Math.log(b)-Math.log(a)))}}return COLORS.at(-1)[1]}
+const BGS=[[0,[[112,92,160],[214,146,170],[255,205,170]]],[.5,[[78,94,164],[160,146,214],[244,196,218]]],[1,[[52,68,142],[112,136,214],[186,202,255]]]];
+function bgAt(t){const i=t<.5?0:1,k=(t-BGS[i][0])/.5;return BGS[i][1].map((c,j)=>mix(c,BGS[i+1][1][j],k))}
+
+let tTarget=tAt(1), tCur=tTarget, metal='solar', curStage=-1, time=0, last=performance.now();
+const range=$('range'), cv=$('cv'), ctx=cv.getContext('2d');
+let W,H,DPR,dust=[];
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
+  dust=Array.from({length:110},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,s:Math.random()*2+.5,p:Math.random()*6,z:Math.random()}))}
+addEventListener('resize',resize);resize();
+
+/* 눈금 */
+const bounds=STAR_STAGES.map(s=>s.min);
+bounds.forEach((m,i)=>{const b=document.createElement('button');b.className='tick'+(i%2?' lo':'');b.dataset.i=i;
+  b.style.left=`calc(13px + (100% - 26px) * ${tAt(m)})`;b.textContent=m;b.title=`구간 ${i+1} · ${STAR_STAGES[i].name}`;
+  b.onclick=()=>{const s=STAR_STAGES[i],hi=Math.min(s.max,400);tTarget=tAt(Math.sqrt(s.min*hi))};$('ticks').appendChild(b)});
+$('fusion').innerHTML=FUSION.map((f,i)=>`<div class="fr" data-i="${i}"><div><span>${f.name}</span><span>${f.label}</span></div><i style="width:${(8+ (Math.log10(f.T)-7)/2.5*92)|0}%"></i></div>`).join('');
+
+/* 입력 */
+range.oninput=()=>{tTarget=range.value/1000};
+addEventListener('wheel',e=>{if(e.target.closest('.card')||e.target.closest('.pop'))return;e.preventDefault();
+  const d=e.deltaMode===1?e.deltaY*30:e.deltaY;tTarget=Math.min(1,Math.max(0,tTarget+d*.0006))},{passive:false});
+$('fbtnOpen').onclick=()=>{const o=$('pop').classList.toggle('open');$('fbtnOpen').setAttribute('aria-expanded',o)};
+
+function resolveFate(i,m){if(i===4&&ecsn)return[Infinity,'ns','중성자별 (전자 포획 초신성)'];const f=STAR_STAGES[i].fate,bands=f[metal]||f.all;return bands.find(b=>m<b[0])||bands.at(-1)}
+
+/* 카드 */
+function renderCard(i,m){
+  const s=STAR_STAGES[i],hasMetal=!s.fate.all,f=resolveFate(i,m);
+  const mx=s.max===Infinity?'260 M☉ 이상':`${s.min} ~ ${s.max} M☉`;
+  let h=`<span class="badge">${s.tag}</span><h2>${s.name}</h2><div class="range">${mx}</div><p class="poem">“${s.poetic}”</p><ul>${s.traits.map(t=>`<li>${t}</li>`).join('')}</ul>
+  <div class="h">진화 경로</div><div class="path">${s.path.map(p=>`<span>${p}</span>`).join('<i>›</i>')}</div>`;
+  if(hasMetal){h+=`<div class="h">중원소 함량에 따른 최후</div><div class="seg">${METALS.map(k=>`<button data-m="${k.key}" class="${k.key===metal?'on':''}"><b>${k.name}</b><span>${k.desc}</span><span><b>${(s.fate[k.key].find(b=>m<b[0])||s.fate[k.key].at(-1))[2].split(' ')[0]}</b></span></button>`).join('')}</div>`}
+  if(i===4)h+=`<div class="h">경계 질량의 최후 선택</div><div class="seg"><button data-e="0" class="${ecsn?'':'on'}"><b>백색왜성</b><span>대부분의 경우</span></button><button data-e="1" class="${ecsn?'on':''}"><b>전자 포획 초신성</b><span>일부의 경우</span></button></div>`;
+  h+=`<div class="h">최후</div><div class="fate"><b>${f[2]}</b><p>${s.note}</p></div>`;
+  $('card').innerHTML=h;
+  document.querySelectorAll('.seg button[data-m]').forEach(b=>b.onclick=()=>{metal=b.dataset.m;resetLife();renderCard(curStage,massAt(tCur))});
+  document.querySelectorAll('.seg button[data-e]').forEach(b=>b.onclick=()=>{ecsn=b.dataset.e==='1';resetLife();renderCard(curStage,massAt(tCur))});
+}
+function setStage(i,m){const c=$('card');c.classList.add('sw');
+  setTimeout(()=>{curStage=i;renderCard(i,m);c.classList.remove('sw')},180);
+  curStage=i;document.querySelectorAll('.tick').forEach(t=>t.classList.toggle('on',+t.dataset.i===i));
+  document.querySelectorAll('.fr').forEach(f=>f.classList.toggle('ok',+f.dataset.i<=STAR_STAGES[i].maxFusion));
+  $('stageName').textContent=`${STAR_STAGES[i].tag} · ${STAR_STAGES[i].name}`}
+
+/* ===== 생애 타임랩스 ===== */
+const LIFE_SEC=7.2;
+let playing=false, prog=0, lifeT=0, ecsn=false, la=0, marksKey='', capKey='';
+const RED=[255,128,96], BLUE=[150,192,255], WDC=[236,246,255], HOT=[255,255,255];
+const resetLife=()=>{playing=false;prog=0};
+const kindOf=(si,type)=>si===0?'dwarf':(type==='ns'||type==='bh'||type==='none')?(si>=7?'pair':'sn'):'giant';
+const isStrip=m=>m>(metal==='low'?60:metal==='solar'?30:20);
+const lifeBtnText=()=>playing?'일시정지':prog>=1?'주계열성으로 되돌아가기':prog>0?'이어서 진행하기':'앞으로의 생애 진행하기';
+$('lifeBtn').onclick=()=>{if(prog>=1){resetLife();return}if(playing){playing=false}else{if(prog===0)lifeT=tTarget;playing=true;setX(false)}};
+
+// 단계표: [끝 지점(0~1), 이름, 설명]
+function phasesOf(si,m,f){
+ const k=kindOf(si,f[1]);
+ if(k==='dwarf')return [[.2,'적색왜성 (주계열)','경수소를 천천히 태우며 오랫동안 안정적으로 빛나요.'],[.55,'청색왜성','연료가 바닥나며 서서히 작아지고 푸른빛을 띠어요. 외피가 없어 행성상성운은 생기지 않아요.'],[1,'헬륨 백색왜성','행성상성운 없이 조용히 식으며 수축해요.']];
+ if(k==='giant')return [[.15,'주계열성','중심에서 수소를 헬륨으로 융합해요.'],[.45,si===4?'초점근거성가지 (Super-AGB)':'적색거성','연료가 줄며 외피가 크게 부풀고 붉게 식어요.'],[.78,'행성상성운','외피가 부드러운 고리와 안개처럼 퍼져 나가요.'],[1,f[2],'중심에 작고 밝은 잔해가 남아 서서히 어두워져요.']];
+ if(k==='sn'){const st=isStrip(m);return [[.18,'주계열성','수소를 빠르게 태우는 뜨거운 별이에요.'],[.38,si===4?'초점근거성가지 (Super-AGB)':'적색초거성으로 팽창','외피가 크게 부풀어 올라요.'],[.55,st?'외피 박리 → 청색초거성 · 볼프-레이에별':si===4?'핵 불안정':'적색초거성 말기',st?'중원소가 많아 강한 항성풍이 외피를 벗겨 내요.':'중심에서는 무거운 원소가 양파 껍질처럼 쌓여 가요.'],[.64,'중심핵 내파','핵이 한계를 넘어 급격히 수축해요.'],[.82,si===4?'전자 포획 초신성':'초신성 폭발','충격파 링이 별 전체를 밀어내요.'],[1,'최종 잔해: '+f[2],'폭발 뒤 중심에 남은 천체예요.']]}
+ const none=f[1]==='none';
+ return [[.2,'초대질량 별','엄청난 복사로 빛나는 짧은 일생을 살아요.'],[.45,si===7?'맥동 불안정':'산소핵 열폭주','산소 중심핵이 뜨거워지며 별이 깜빡여요.'],[.64,'쌍생성 붕괴','감마선이 전자-양전자 쌍이 되며 복사압이 무너져요.'],[.82,'쌍불안정형 초신성','대폭발이 일어나요.'],[1,none?'잔해 없음':'최종 잔해: '+f[2],none?'중심에 아무것도 남지 않고 성운 입자만 흩어져요.':'폭발 뒤 중심에 남은 천체예요.']]
+}
+// 키프레임: [지점, 반지름 배율, 색, 글로우 배율]
+function keysOf(k,MS,m){
+ if(k==='dwarf')return [[0,1,MS,1],[.2,1,MS,1],[.55,.72,BLUE,1.15],[1,.2,WDC,.4]];
+ if(k==='giant')return [[0,1,MS,1],[.15,1,MS,1],[.45,2.9,RED,1.3],[.62,2.9,RED,1.1],[.78,.2,WDC,1.2],[1,.14,WDC,.4]];
+ const st=isStrip(m);
+ if(k==='sn')return [[0,1,MS,1],[.18,1,MS,1],[.38,2.4,RED,1.25],[.55,st?1.25:2.7,st?BLUE:RED,1.3],[.64,.28,HOT,1.9],[1,.28,HOT,1.9]];
+ return [[0,1,MS,1],[.2,1.12,MS,1.3],[.45,1.3,HOT,1.6],[.64,.55,HOT,2.1],[1,.55,HOT,2.1]];
+}
+function evalKeys(K,p){let i=1;while(i<K.length-1&&p>K[i][0])i++;const a=K[i-1],b=K[i],k=sm(a[0],b[0],p);return{rs:lerp(a[1],b[1],k),col:mix(a[2],b[2],k),gl:lerp(a[3],b[3],k)}}
+
+/* ===== 필름 그레인 / 패럴랙스 / 감소된 모션 ===== */
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches, par=RM?0:1;
+(function(){const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d'),d=x.createImageData(160,160);
+  for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}
+  x.putImageData(d,0,0);$('grain').style.backgroundImage=`url(${c.toDataURL()})`})();
+const NEB=[{x:.18,y:.25,r:.38,z:.1,c:[255,190,215]},{x:.78,y:.2,r:.34,z:.14,c:[175,165,255]},{x:.62,y:.78,r:.4,z:.18,c:[255,215,175]},{x:.25,y:.85,r:.3,z:.12,c:[150,205,255]}];
+const ptr={x:0,y:0},ptrT={x:0,y:0},STAR={x:0,y:0,r:0};
+const nearStar=e=>prog===0&&Math.hypot(e.clientX-STAR.x,e.clientY-STAR.y)<Math.max(STAR.r,56);
+addEventListener('pointermove',e=>{ptrT.x=(e.clientX/W-.5)*2;ptrT.y=(e.clientY/H-.5)*2;if(e.target===cv)cv.style.cursor=nearStar(e)?'pointer':'default'});
+
+/* ===== X-Ray 모드 ===== */
+let xrOn=false, xr=0;
+const XB=$('xbtn');
+function setX(on){xrOn=on;XB.textContent=on?'내부 구조 보는 중 · 다시 눌러 돌아가기':'✦ 별을 눌러 속을 들여다보세요';XB.setAttribute('aria-pressed',on)}
+setX(false);XB.onclick=()=>{if(prog===0)setX(!xrOn)};
+cv.addEventListener('click',e=>{if(nearStar(e))setX(!xrOn)});
+function drawInterior(cx,cy,R,st,col,xr){
+  const I=st.interior,T=RM?0:time;
+  ctx.save();ctx.globalAlpha=xr;ctx.beginPath();ctx.arc(cx,cy,R,0,6.3);ctx.clip();
+  const bg=ctx.createRadialGradient(cx,cy,0,cx,cy,R);bg.addColorStop(0,rgb(mix(col,[255,255,255],.45),.96));bg.addColorStop(1,rgb(mix(col,[80,70,150],.5),.96));
+  ctx.fillStyle=bg;ctx.fillRect(cx-R,cy-R,2*R,2*R);
+  let lab=[];
+  if(I.type==='conv'){
+    for(let k=0;k<16;k++){const rr=R*(.12+.85*((k*53%97)/97)),a=k*.9+T*(.5+(k%4)*.15)*(k%2?1:-1);ctx.strokeStyle=rgb(mix(col,[255,255,255],.6),.5);ctx.lineWidth=2+(k%3);ctx.beginPath();ctx.arc(cx,cy,rr,a,a+1.1+(k%3)*.5);ctx.stroke()}
+    for(let k=0;k<20;k++){const a=k*1.7+T*.35*(k%2?1:-1),rr=R*(.2+.7*((k*31%53)/53));ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.arc(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,R*(.05+.01*(k%5)),0,6.3);ctx.fill()}
+    lab=[[cx-R*.45,cy,I.label]];
+  }else{
+    const Ls=I.layers,n=Ls.length,Lh=Math.max(11.5,Math.min(16,1.9*R/n));
+    Ls.forEach((l,i)=>{const r=R*l[0],r2=R*(Ls[i+1]?Ls[i+1][0]:0),rm=(r+r2)/2;
+      ctx.fillStyle=rgb(l[2],.88);ctx.beginPath();ctx.arc(cx,cy,r,0,6.3);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.2;ctx.stroke();
+      for(let k=0;k<3;k++){const a=T*(.3+i*.08)+k*2.1+i;ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.arc(cx+Math.cos(a)*rm,cy+Math.sin(a)*rm,1.6,0,6.3);ctx.fill()}
+      const dy=(i-(n-1)/2)*Lh,cl=Math.min(Math.abs(dy),rm*.4)*Math.sign(dy);lab.push([cx-rm*.9,cy+cl,l[1],dy])});
+  }
+  ctx.restore();ctx.save();ctx.globalAlpha=xr;
+  ctx.strokeStyle=rgb(mix(col,[255,255,255],.5),.9);ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,R,0,6.3);ctx.stroke();
+  ctx.font='600 11px Pretendard Variable,Pretendard,sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';
+  lab.forEach(([x0,y0,txt,dy])=>{const ly=cy+(dy||0);
+    ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(cx-R-6,ly);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x0,y0,2,0,6.3);ctx.fill();
+    ctx.shadowColor='rgba(30,30,90,.6)';ctx.shadowBlur=6;ctx.fillText(txt,cx-R-10,ly);ctx.shadowBlur=0});
+  ctx.restore();
+}
+
+/* ===== 사운드스케이프 (Web Audio 합성) ===== */
+const Snd={ac:null};let boomDone=false;
+function sndLabel(){const on=!!Snd.ac;$('sndBtn').textContent=on?'♪ 사운드 끄기':'♪ 사운드 켜기';$('sndBtn').setAttribute('aria-pressed',on)}
+function sndStart(){
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC){$('sndBtn').textContent='사운드 미지원';return}
+  const ac=new AC();Snd.ac=ac;Snd.n=-1;
+  const master=ac.createGain();master.gain.value=0;const comp=ac.createDynamicsCompressor();comp.connect(master);master.connect(ac.destination);
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=.6;lp.frequency.value=300;
+  const pad=ac.createGain();pad.gain.value=.5;pad.connect(lp);
+  const dry=ac.createGain();dry.gain.value=.8;lp.connect(dry);dry.connect(comp);
+  const rv=ac.createConvolver(),len=ac.sampleRate*4.5,ir=ac.createBuffer(2,len,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}
+  rv.buffer=ir;const rvOut=ac.createGain();rvOut.gain.value=.9;rv.connect(rvOut);rvOut.connect(comp);
+  const wet=ac.createGain();wet.gain.value=.28;lp.connect(wet);wet.connect(rv);
+  const dl=ac.createDelay(2);dl.delayTime.value=.52;const fb=ac.createGain();fb.gain.value=.35;const ds=ac.createGain();ds.gain.value=.12;
+  const dlp=ac.createBiquadFilter();dlp.type='lowpass';dlp.frequency.value=900;
+  lp.connect(ds);ds.connect(dl);dl.connect(dlp);dlp.connect(fb);fb.connect(dl);dlp.connect(comp);dlp.connect(rv);
+  const bus=ac.createGain();bus.connect(comp);const bw=ac.createGain();bw.gain.value=.6;bus.connect(bw);bw.connect(rv);
+  // 테이프 워블(피치 흔들림)
+  const wg=ac.createGain();wg.gain.value=3;const w1=ac.createOscillator();w1.frequency.value=.31;w1.connect(wg);w1.start();
+  const w2=ac.createOscillator(),wg2=ac.createGain();w2.frequency.value=.113;wg2.gain.value=2;w2.connect(wg2);w2.start();
+  const parts=[[1,'sine',.5,0],[1,'sine',.34,7],[1.5,'triangle',.14,0],[2,'sine',.18,0],[3,'sine',.02,0],[4,'sine',.01,0]];
+  Snd.v=parts.map(([r,ty,g,dt])=>{const o=ac.createOscillator(),gn=ac.createGain();o.type=ty;o.detune.value=dt;o.frequency.value=55*r;gn.gain.value=g;o.connect(gn);gn.connect(pad);wg.connect(o.detune);wg2.connect(o.detune);o.start();return{o,g:gn,r}});
+  Object.assign(Snd,{master,lp,wet,ds,fb,wg,bus});
+  master.gain.setTargetAtTime(.55,ac.currentTime,1.2);sndLabel();
+}
+function sndStop(){const ac=Snd.ac;Snd.master.gain.setTargetAtTime(0,ac.currentTime,.15);Snd.ac=null;setTimeout(()=>ac.close(),900);sndLabel()}
+$('sndBtn').onclick=()=>{Snd.ac?sndStop():sndStart()};
+document.addEventListener('visibilitychange',()=>{if(Snd.ac)document.hidden?Snd.ac.suspend():Snd.ac.resume()});
+const SCALE=[0,3,5,7,10,12,15,17,19,22];
+function sndUpdate(t,kind,type,p,f){
+  const ac=Snd.ac,now=ac.currentTime,n=Math.round(t*9);
+  if(n!==Snd.n){Snd.n=n;const fr=440*Math.pow(2,(33+SCALE[n]-69)/12);Snd.v.forEach(v=>v.o.frequency.setTargetAtTime(fr*v.r,now,.7))}   // 질량 → 5음 음계 글라이드
+  const bh=type==='bh'?sm(.4,.9,f):0;
+  Snd.lp.frequency.setTargetAtTime((260+1700*Math.pow(t,.8))*(1-.88*bh),now,.5);   // 저질량=먹먹, 블랙홀=가라앉음
+  Snd.wg.gain.setTargetAtTime(2+t*14,now,.5);
+  Snd.v[4].g.gain.setTargetAtTime(.02+t*.16,now,.6);Snd.v[5].g.gain.setTargetAtTime(.01+t*.1,now,.6);   // 질량↑ → 배음
+  const sw=kind==='giant'?sm(.45,.62,p)*(1-.6*sm(.82,1,p)):0,tail=f>0&&!bh?sm(0,.3,f)*(1-sm(.3,1,f)):0;
+  Snd.wet.gain.setTargetAtTime(.28+.55*sw+.2*tail,now,.4);Snd.ds.gain.setTargetAtTime(.1+.4*sw,now,.4);Snd.fb.gain.setTargetAtTime(.35+.25*sw,now,.4);
+  Snd.master.gain.setTargetAtTime(.55*(1-.5*bh),now,.9);
+}
+function boom(dbl){   // 감싼 저음 쿵 + 짧은 잔향
+  const ac=Snd.ac,now=ac.currentTime;
+  (dbl?[0,.55]:[0]).forEach(off=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(95,now+off);o.frequency.exponentialRampToValueAtTime(26,now+off+1.3);
+    g.gain.setValueAtTime(0,now+off);g.gain.linearRampToValueAtTime(.9,now+off+.03);g.gain.exponentialRampToValueAtTime(.001,now+off+2.2);o.connect(g);g.connect(Snd.bus);o.start(now+off);o.stop(now+off+2.4);
+    const nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=nb.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){b=(b+.02*(Math.random()*2-1))/1.02;d[i]=b*3.5}
+    const src=ac.createBufferSource();src.buffer=nb;const lf=ac.createBiquadFilter();lf.type='lowpass';lf.frequency.value=220;const ng=ac.createGain();
+    ng.gain.setValueAtTime(.5,now+off);ng.gain.exponentialRampToValueAtTime(.001,now+off+.9);src.connect(lf);lf.connect(ng);ng.connect(Snd.bus);src.start(now+off)});
+}
+
+/* 렌더링 */
+function fmt(m){return m>=300?'300+':m<1?m.toFixed(3):m<10?m.toFixed(2):m<100?m.toFixed(1):Math.round(m)}
+function draw(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
+  tCur+=(tTarget-tCur)*(RM?1:(1-Math.exp(-dt*7)));
+  if(prog>0&&Math.abs(tTarget-lifeT)>.0004)resetLife();   // 질량을 움직이면 리셋
+  const t=tCur,m=massAt(t);
+  range.value=tTarget*1000;
+  const si=stageOf(m);if(si!==curStage)setStage(si,m);
+  $('mass').textContent=fmt(m);
+  if(playing){prog=Math.min(1,prog+dt/LIFE_SEC);if(prog>=1)playing=false}
+  la+=((prog>0?1:0)-la)*(1-Math.exp(-dt*4));
+
+  const fa=resolveFate(si,m),type=fa[1],kind=kindOf(si,type),p=prog;
+  const MS=starColor(m),L=evalKeys(keysOf(kind,MS,m),p);
+  const expl=kind==='sn'||kind==='pair',f=expl?Math.max(0,(p-.64)/.36):0;
+  const fl=(RM?.4:1)*(f<=0?0:f<.35?f/.35:Math.max(0,1-(f-.35)/.5));
+
+  /* 타임라인 UI */
+  const ph=phasesOf(si,m,fa),key=ph.map(x=>x[0]+x[1]).join('|');
+  if(key!==marksKey){marksKey=key;$('marks').innerHTML=ph.slice(0,-1).map(x=>`<span style="left:${x[0]*100}%"></span>`).join('')}
+  $('fill').style.width=p*100+'%';
+  const cur=p>0?(ph.find(x=>p<=x[0])||ph.at(-1)):null;
+  const nm=cur?cur[1]:'주계열성',ds=cur?cur[2]:'버튼을 누르면 이 별이 맞이할 생애를 약 7초 동안 보여 줘요.';
+  if(nm+ds!==capKey){capKey=nm+ds;$('capN').textContent=nm;$('capD').textContent=ds}
+  $('stageName').textContent=p>0?nm:`${STAR_STAGES[si].tag} · ${STAR_STAGES[si].name}`;
+  const bt=lifeBtnText();if($('lifeBtn').textContent!==bt)$('lifeBtn').textContent=bt;
+
+  /* 배경: 생애 색으로 은은하게 물들고 폭발 때 번쩍 */
+  const [c1,c2,c3]=bgAt(t).map(c=>mix(mix(c,L.col,.22*la),[255,244,236],.3*fl));
+  $('bg').style.background=`radial-gradient(120% 90% at 30% 20%,${rgb(c2,.9)},transparent 70%),linear-gradient(170deg,${rgb(c1)},${rgb(c2)} 55%,${rgb(c3)})`;
+
+  if(p<.6)boomDone=false;
+  if(f>0&&!boomDone){boomDone=true;if(Snd.ac)boom(kind==='pair')}
+  if(Snd.ac)sndUpdate(t,kind,type,p,f);
+  const TT=RM?0:time;
+  ptr.x+=(ptrT.x-ptr.x)*(1-Math.exp(-dt*3));ptr.y+=(ptrT.y-ptr.y)*(1-Math.exp(-dt*3));
+  ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation='source-over';
+  const sh=(t-.5)*300,bg0=Math.max(W,H);   // 슬라이더 이동 시 먼 레이어가 느리게 따라옴
+  for(const n of NEB){const x=n.x*W+(ptr.x*14-sh)*n.z*par,y=n.y*H+ptr.y*10*n.z*par,r=n.r*bg0,g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,rgb(n.c,.22));g.addColorStop(1,rgb(n.c,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,6.3);ctx.fill()}
+  for(const d of dust){const ox=(ptr.x*14-sh)*d.z*par,oy=ptr.y*10*d.z*par,x=((d.x+ox)%W+W)%W,y=((d.y+oy)%H+H)%H;
+    ctx.fillStyle=`rgba(255,255,255,${(.18+.4*d.z*d.z)*(.7+.3*Math.sin(TT*d.s+d.p))})`;ctx.beginPath();ctx.arc(x,y,d.r*(.6+.8*d.z),0,6.3);ctx.fill()}
+
+  const wide=W>900;let cx=wide?W*.36:W/2,cy=wide?H*.45:H*.24;cx+=ptr.x*10*par;cy+=ptr.y*7*par;   // 별은 먼지보다 빠르게(가깝게) 움직여요
+  const sc=Math.min(1.2,Math.max(.55,Math.min(W*(wide?.7:1),H)/760));
+  const R0=lerp(30,100,Math.pow(t,.85))*sc*(1+.015*Math.sin(TT*1.6));
+  const fk=(kind==='pair'&&!RM)?Math.sin(time*18)*sm(.3,.5,p)*(1-sm(.58,.64,p)):0;   // 열폭주 점멸
+  let R=R0*L.rs*(1+.1*fk),col=L.col,glow=(.55+t*1.1)*L.gl*(1+.5*Math.abs(fk)),body=1;
+  if(f>0){R=R0*L.rs*(1+.5*Math.min(f/.25,1));body=1-sm(0,.15,f)}
+  R=Math.min(R,Math.min(W,H)*.3);
+  xr+=((xrOn&&p===0?1:0)-xr)*(1-Math.exp(-dt*5));
+  if(xr>.001){R=lerp(R,Math.max(R,72*sc),xr);glow*=1-.45*xr}
+  STAR.x=cx;STAR.y=cy;STAR.r=R;
+  XB.style.left=Math.min(Math.max(cx,140),W-140)+'px';XB.classList.toggle('gone',p>0);
+  const big=Math.max(W,H);
+
+  if(kind==='giant'){const n=sm(.45,.62,p),e=sm(.45,1,p);   // 행성상성운
+    [[255,170,205],[150,230,230]].forEach((c,j)=>{const rr=R0*(1.5+j*.5)+e*R0*(3.8-j*.6),g=ctx.createRadialGradient(cx,cy,rr*.55,cx,cy,rr);
+      g.addColorStop(0,rgb(c,0));g.addColorStop(.8,rgb(c,.32*n));g.addColorStop(1,rgb(c,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,rr,0,6.3);ctx.fill()})}
+
+  ctx.globalCompositeOperation='screen';
+  const gr=R*(2.3+glow*2.2),g=ctx.createRadialGradient(cx,cy,R*.2,cx,cy,gr);
+  g.addColorStop(0,rgb(col,.7*Math.min(1,glow)*body));g.addColorStop(.35,rgb(col,.28*glow*body));g.addColorStop(1,rgb(col,0));
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,gr,0,6.3);ctx.fill();
+  ctx.globalAlpha=1-xr;if(body>0){const b=ctx.createRadialGradient(cx-R*.2,cy-R*.25,R*.05,cx,cy,R);
+    b.addColorStop(0,rgb([255,255,255],body));b.addColorStop(.45,rgb(mix(col,[255,255,255],.5),body));b.addColorStop(1,rgb(col,body));
+    ctx.fillStyle=b;ctx.beginPath();ctx.arc(cx,cy,R,0,6.3);ctx.fill()}
+  ctx.globalAlpha=1;if(xr>.01)drawInterior(cx,cy,R,STAR_STAGES[si],MS,xr);
+
+  if(f>0){
+    if(fl>0){const fr=R0*(1+fl*4),fg=ctx.createRadialGradient(cx,cy,0,cx,cy,fr);fg.addColorStop(0,`rgba(255,255,255,${.9*fl})`);fg.addColorStop(1,'rgba(255,230,210,0)');ctx.fillStyle=fg;ctx.beginPath();ctx.arc(cx,cy,fr,0,6.3);ctx.fill()}
+    for(let k=0;k<3;k++){const rr=R0*.8+Math.max(0,f-k*.06)*big*.38;ctx.strokeStyle=`rgba(255,226,210,${(1-f)*(.55-k*.15)})`;ctx.lineWidth=5-k*1.4;ctx.beginPath();ctx.arc(cx,cy,rr,0,6.3);ctx.stroke()}
+    const ra=sm(.4,.9,f);
+    if(type==='none'){const cr=R0*1.5+sm(.2,1,f)*R0*5,cg=ctx.createRadialGradient(cx,cy,0,cx,cy,cr);cg.addColorStop(0,'rgba(255,200,220,0)');cg.addColorStop(.6,`rgba(255,190,220,${.3*sm(.2,.6,f)*(1-.5*sm(.6,1,f))})`);cg.addColorStop(1,'rgba(255,190,220,0)');ctx.fillStyle=cg;ctx.beginPath();ctx.arc(cx,cy,cr,0,6.3);ctx.fill()
+      for(let k=0;k<26;k++){const a=k*2.4,d=R0*.5+sm(.15,1,f)*R0*(2+(k%5))*1.6;ctx.fillStyle=`rgba(255,215,235,${.5*sm(.2,.5,f)*(1-sm(.6,1,f))})`;ctx.beginPath();ctx.arc(cx+Math.cos(a)*d,cy+Math.sin(a)*d,2+(k%3),0,6.3);ctx.fill()}}
+    if(type==='ns'){const mag=fa[2].includes('마그네타'),bc=mag?[255,170,225]:[200,230,255],fl2=.7+.3*Math.sin(TT*22);
+      for(let j=0;j<(mag?2:1);j++){ctx.save();ctx.translate(cx,cy);ctx.rotate(TT*(mag?3.6:2.4)+j*1.57);const L2=R0*1.7*ra,lg=ctx.createLinearGradient(-L2,0,L2,0);lg.addColorStop(0,rgb(bc,0));lg.addColorStop(.5,rgb(bc,.75*ra*fl2));lg.addColorStop(1,rgb(bc,0));ctx.fillStyle=lg;ctx.fillRect(-L2,-2,2*L2,4);ctx.restore()}
+      const ng=ctx.createRadialGradient(cx,cy,0,cx,cy,22*sc);ng.addColorStop(0,`rgba(255,255,255,${ra})`);ng.addColorStop(.3,rgb(bc,ra*.8*fl2));ng.addColorStop(1,rgb(bc,0));ctx.fillStyle=ng;ctx.beginPath();ctx.arc(cx,cy,22*sc,0,6.3);ctx.fill()}
+    if(type==='bh'){
+      const hg=ctx.createRadialGradient(cx,cy,10*sc,cx,cy,90*sc);hg.addColorStop(0,`rgba(255,190,150,${.35*ra})`);hg.addColorStop(1,'rgba(255,190,150,0)');ctx.fillStyle=hg;ctx.beginPath();ctx.arc(cx,cy,90*sc,0,6.3);ctx.fill();
+      ctx.globalCompositeOperation='source-over';
+      ctx.save();ctx.translate(cx,cy);ctx.rotate(-.18);ctx.scale(1,.3);
+      const bg=ctx.createLinearGradient(-60*sc,0,60*sc,0);bg.addColorStop(0,`rgba(255,170,120,${ra})`);bg.addColorStop(.5,`rgba(255,235,200,${ra})`);bg.addColorStop(1,`rgba(255,140,190,${ra})`);
+      ctx.strokeStyle=bg;ctx.lineWidth=9*sc;ctx.beginPath();ctx.arc(0,0,48*sc,0,6.3);ctx.stroke();ctx.restore();
+      ctx.fillStyle=`rgba(14,12,38,${ra})`;ctx.beginPath();ctx.arc(cx,cy,19*sc,0,6.3);ctx.fill();
+      ctx.strokeStyle=`rgba(255,220,190,${ra*.8})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,19*sc,0,6.3);ctx.stroke()}
+  }
+  ctx.globalCompositeOperation='source-over';
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
